@@ -109,7 +109,10 @@ class ClassAssignmentUpdate(BaseModel):
     @field_validator("class_assignment")
     @classmethod
     def strip_class_assignment(cls, value: str) -> str:
-        return AccountDetails.strip_values(value)  # type: ignore[return-value]
+        cleaned_value = AccountDetails.strip_values(value)
+        if cleaned_value is None:
+            raise ValueError("must not be blank")
+        return cleaned_value
 
 
 class NoticeCreate(BaseModel):

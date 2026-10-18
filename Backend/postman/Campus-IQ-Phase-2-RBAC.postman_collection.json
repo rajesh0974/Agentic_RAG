@@ -1,0 +1,164 @@
+{
+  "info": {
+    "_postman_id": "9dc6d1d9-2a41-4938-a1d5-f50a4c8046a5",
+    "name": "Campus-IQ Phase 2 RBAC",
+    "description": "End-to-end checks for authentication, all five roles, account management, and department/class data scopes. Before running, create the first Admin with `python create_admin.py`, then set adminEmail and adminPassword below.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8002" },
+    { "key": "adminEmail", "value": "" },
+    { "key": "adminPassword", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "studentEmail", "value": "" },
+    { "key": "studentRegNo", "value": "" },
+    { "key": "studentToken", "value": "" },
+    { "key": "studentId", "value": "" },
+    { "key": "hodEmail", "value": "" },
+    { "key": "hodToken", "value": "" },
+    { "key": "facultyEmail", "value": "" },
+    { "key": "facultyToken", "value": "" },
+    { "key": "coordinatorEmail", "value": "" },
+    { "key": "coordinatorToken", "value": "" },
+    { "key": "classAssignment", "value": "B.Tech CSE A" }
+  ],
+  "item": [
+    {
+      "name": "1. Student authentication",
+      "item": [
+        {
+          "name": "Register student",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": [
+              "const uniqueId = Date.now();",
+              "pm.collectionVariables.set('studentEmail', `student.${uniqueId}@example.com`);",
+              "pm.collectionVariables.set('studentRegNo', `CIQ-${uniqueId}`);"
+            ] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": [
+              "pm.test('Student registration succeeds', () => pm.response.to.have.status(201));",
+              "const user = pm.response.json();",
+              "pm.test('Public registration assigns only the student role', () => pm.expect(user.role).to.eql('student'));",
+              "pm.collectionVariables.set('studentId', user.id);"
+            ] } }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"student_name\": \"Asha Student\",\n  \"reg_no\": \"{{studentRegNo}}\",\n  \"course\": \"B.Tech\",\n  \"department\": \"CSE\",\n  \"college\": \"Campus-IQ College\",\n  \"class_assignment\": \"{{classAssignment}}\",\n  \"phone\": \"+919876543210\",\n  \"email\": \"{{studentEmail}}\",\n  \"password\": \"StudentPass123\"\n}" },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Login as student",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Student login succeeds', () => pm.response.to.have.status(200));",
+            "pm.collectionVariables.set('studentToken', pm.response.json().access_token);"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{ \"email\": \"{{studentEmail}}\", \"password\": \"StudentPass123\" }" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Student is forbidden from Admin APIs",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Student receives 403', () => pm.response.to.have.status(403));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }], "url": "{{baseUrl}}/auth/admin/users" }
+        },
+        {
+          "name": "Missing token returns 401",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Missing token receives 401', () => pm.response.to.have.status(401));"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/auth/me" }
+        }
+      ]
+    },
+    {
+      "name": "2. Admin account management",
+      "item": [
+        {
+          "name": "Login as Admin",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Admin login succeeds', () => pm.response.to.have.status(200));",
+            "pm.collectionVariables.set('adminToken', pm.response.json().access_token);"
+          ] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{ \"email\": \"{{adminEmail}}\", \"password\": \"{{adminPassword}}\" }" }, "url": "{{baseUrl}}/auth/login" }
+        },
+        {
+          "name": "Create HOD account",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('hodEmail', `hod.${Date.now()}@example.com`);"] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Admin creates HOD', () => pm.response.to.have.status(201));"] } }
+          ],
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"student_name\": \"Hari HOD\",\n  \"reg_no\": \"HOD-{{studentRegNo}}\",\n  \"course\": \"CSE\",\n  \"department\": \"CSE\",\n  \"college\": \"Campus-IQ College\",\n  \"phone\": \"+919876543211\",\n  \"email\": \"{{hodEmail}}\",\n  \"password\": \"HodPass123\",\n  \"role\": \"hod\"\n}" }, "url": "{{baseUrl}}/auth/admin/users" }
+        },
+        {
+          "name": "Create Faculty account",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('facultyEmail', `faculty.${Date.now()}@example.com`);"] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Admin creates Faculty', () => pm.response.to.have.status(201));"] } }
+          ],
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"student_name\": \"Fariha Faculty\",\n  \"reg_no\": \"FAC-{{studentRegNo}}\",\n  \"course\": \"CSE\",\n  \"department\": \"CSE\",\n  \"college\": \"Campus-IQ College\",\n  \"phone\": \"+919876543212\",\n  \"email\": \"{{facultyEmail}}\",\n  \"password\": \"FacultyPass123\",\n  \"role\": \"faculty\"\n}" }, "url": "{{baseUrl}}/auth/admin/users" }
+        },
+        {
+          "name": "Create Class Coordinator account",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('coordinatorEmail', `coordinator.${Date.now()}@example.com`);"] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Admin creates Class Coordinator', () => pm.response.to.have.status(201));"] } }
+          ],
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"student_name\": \"Cora Coordinator\",\n  \"reg_no\": \"COORD-{{studentRegNo}}\",\n  \"course\": \"CSE\",\n  \"department\": \"CSE\",\n  \"college\": \"Campus-IQ College\",\n  \"class_assignment\": \"{{classAssignment}}\",\n  \"phone\": \"+919876543213\",\n  \"email\": \"{{coordinatorEmail}}\",\n  \"password\": \"CoordinatorPass123\",\n  \"role\": \"class_coordinator\"\n}" }, "url": "{{baseUrl}}/auth/admin/users" }
+        },
+        {
+          "name": "List users as Admin",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Admin can list users', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/auth/admin/users" }
+        }
+      ]
+    },
+    {
+      "name": "3. Role-scoped APIs",
+      "item": [
+        {
+          "name": "Login as HOD",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('hodToken', pm.response.json().access_token);", "pm.test('HOD login succeeds', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{ \"email\": \"{{hodEmail}}\", \"password\": \"HodPass123\" }" }, "url": "{{baseUrl}}/auth/login" }
+        },
+        {
+          "name": "HOD views own department only",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HOD department query succeeds', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{hodToken}}" }], "url": "{{baseUrl}}/auth/hod/department" }
+        },
+        {
+          "name": "Login as Faculty",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('facultyToken', pm.response.json().access_token);", "pm.test('Faculty login succeeds', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{ \"email\": \"{{facultyEmail}}\", \"password\": \"FacultyPass123\" }" }, "url": "{{baseUrl}}/auth/login" }
+        },
+        {
+          "name": "Faculty dashboard",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Faculty dashboard succeeds', () => pm.response.to.have.status(200));", "pm.test('Dashboard shows faculty role', () => pm.expect(pm.response.json().role).to.eql('faculty'));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{facultyToken}}" }], "url": "{{baseUrl}}/auth/dashboard" }
+        },
+        {
+          "name": "Login as Class Coordinator",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('coordinatorToken', pm.response.json().access_token);", "pm.test('Coordinator login succeeds', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{ \"email\": \"{{coordinatorEmail}}\", \"password\": \"CoordinatorPass123\" }" }, "url": "{{baseUrl}}/auth/login" }
+        },
+        {
+          "name": "Coordinator views assigned class only",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Class scope query succeeds', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{coordinatorToken}}" }], "url": "{{baseUrl}}/auth/coordinator/class/users" }
+        },
+        {
+          "name": "Coordinator creates class notice",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Class notice is created', () => pm.response.to.have.status(201));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{coordinatorToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{ \"title\": \"Class test\", \"body\": \"Bring your project report on Monday.\" }" }, "url": "{{baseUrl}}/auth/coordinator/notices" }
+        },
+        {
+          "name": "Student views only visible notices",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Student notice query succeeds', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }], "url": "{{baseUrl}}/auth/notices" }
+        }
+      ]
+    }
+  ]
+}
