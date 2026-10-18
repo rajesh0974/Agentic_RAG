@@ -33,7 +33,7 @@
       "request": {
         "method": "POST",
         "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": { "mode": "raw", "raw": "{\n  \"student_name\": \"Asha Student\",\n  \"reg_no\": \"{{studentRegNo}}\",\n  \"course\": \"B.Tech\",\n  \"department\": \"CSE\",\n  \"college\": \"Campus-IQ College\",\n  \"phone\": \"+919876543210\",\n  \"email\": \"{{studentEmail}}\",\n  \"password\": \"StudentPass123\"\n}" },
+        "body": { "mode": "raw", "raw": "{\n  \"student_name\": \"Asha Student\",\n  \"reg_no\": \"{{studentRegNo}}\",\n  \"course\": \"B.Tech\",\n  \"department\": \"CSE\",\n  \"college\": \"Campus-IQ College\",\n  \"class_assignment\": \"B.Tech CSE A\",\n  \"phone\": \"+919876543210\",\n  \"email\": \"{{studentEmail}}\",\n  \"password\": \"StudentPass123\"\n}" },
         "url": "{{baseUrl}}/auth/register"
       }
     },
@@ -43,7 +43,7 @@
       "request": {
         "method": "POST",
         "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": { "mode": "raw", "raw": "{\n  \"student_name\": \"Asha Student\",\n  \"reg_no\": \"{{studentRegNo}}\",\n  \"course\": \"B.Tech\",\n  \"department\": \"CSE\",\n  \"college\": \"Campus-IQ College\",\n  \"phone\": \"+919876543210\",\n  \"email\": \"{{studentEmail}}\",\n  \"password\": \"StudentPass123\"\n}" },
+        "body": { "mode": "raw", "raw": "{\n  \"student_name\": \"Asha Student\",\n  \"reg_no\": \"{{studentRegNo}}\",\n  \"course\": \"B.Tech\",\n  \"department\": \"CSE\",\n  \"college\": \"Campus-IQ College\",\n  \"class_assignment\": \"B.Tech CSE A\",\n  \"phone\": \"+919876543210\",\n  \"email\": \"{{studentEmail}}\",\n  \"password\": \"StudentPass123\"\n}" },
         "url": "{{baseUrl}}/auth/register"
       }
     },
