@@ -1,0 +1,69 @@
+{
+  "info": {
+    "_postman_id": "7600e216-d434-4b7b-b2d7-9d35b3e7894a",
+    "name": "Campus-IQ Admin Management",
+    "description": "Admin login, user management, role assignment, and account-status checks.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8002" },
+    { "key": "adminEmail", "value": "" },
+    { "key": "adminPassword", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "targetUserId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Admin login",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Admin login succeeds', () => pm.response.to.have.status(200));",
+        "pm.collectionVariables.set('adminToken', pm.response.json().access_token);"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}" },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "2. List users",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Admin can list users', () => pm.response.to.have.status(200));"] } }],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": "{{baseUrl}}/auth/admin/users"
+      }
+    },
+    {
+      "name": "3. Assign faculty role",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Role is updated', () => pm.response.to.have.status(200));"] } }],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{ \"role\": \"faculty\" }" },
+        "url": "{{baseUrl}}/auth/admin/users/{{targetUserId}}/role"
+      }
+    },
+    {
+      "name": "4. Deactivate user",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Account is deactivated', () => pm.response.to.have.status(200));"] } }],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{ \"is_active\": false }" },
+        "url": "{{baseUrl}}/auth/admin/users/{{targetUserId}}/status"
+      }
+    },
+    {
+      "name": "5. Reactivate user",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Account is reactivated', () => pm.response.to.have.status(200));"] } }],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{ \"is_active\": true }" },
+        "url": "{{baseUrl}}/auth/admin/users/{{targetUserId}}/status"
+      }
+    }
+  ]
+}

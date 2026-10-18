@@ -1,0 +1,15 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+psycopg[binary]
+pgvector
+pydantic-settings
+python-multipart
+sentence-transformers
+pymupdf
+python-docx
+langgraph
+openai
+alembic
+PyJWT
+passlib[argon2]
