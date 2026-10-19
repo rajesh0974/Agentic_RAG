@@ -1,8 +1,25 @@
 
 from pathlib import Path
+import os
 
+import numpy as np
+from fastembed import TextEmbedding
+from dotenv import load_dotenv
+from openai import OpenAI
 import pymupdf
-from sentence_transformers import SentenceTransformer, util
+
+
+load_dotenv(Path(__file__).with_name(".env"))
+OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
+OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "openrouter/free")
+
+if not OPENROUTER_API_KEY:
+    raise ValueError("OPENROUTER_API_KEY is missing from Backend/.env")
+
+client = OpenAI(
+    base_url="https://openrouter.ai/api/v1",
+    api_key=OPENROUTER_API_KEY,
+)
 
 
 # ==========================================
@@ -52,6 +69,38 @@ def extract_pdf_chunks(pdf_path: Path):
     return chunks
 
 
+def generate_rag_answer(question: str, retrieved_chunks: list[dict]) -> str:
+    context = "\n\n".join(
+        f"[Source: {chunk['source']}, Page: {chunk['page']}]\n{chunk['text']}"
+        for chunk in retrieved_chunks
+    )
+    response = client.chat.completions.create(
+        model=OPENROUTER_MODEL,
+        messages=[
+            {
+                "role": "system",
+                "content": (
+                    "You are Campus-IQ, a college knowledge assistant. "
+                    "Answer using only the provided document passages. Cite claims "
+                    "using the source filename and page number. If the passages do "
+                    "not contain sufficient evidence, say the answer could not be "
+                    "verified from the provided document passages. Do not invent "
+                    "regulations or citations."
+                ),
+            },
+            {
+                "role": "user",
+                "content": (
+                    f"Question:\n{question}\n\n"
+                    f"Retrieved document passages:\n{context}"
+                ),
+            },
+        ],
+    )
+    answer = response.choices[0].message.content
+    return answer or "The model returned an empty answer."
+
+
 # ==========================================
 # 3. MAIN PROGRAM
 # ==========================================
@@ -93,17 +142,15 @@ def main():
     # Load the embedding model
     print("\nStep 2: Loading embedding model...")
 
-    model = SentenceTransformer("all-MiniLM-L6-v2")
+    model = TextEmbedding(model_name="sentence-transformers/all-MiniLM-L6-v2")
 
     # Generate embeddings for every document chunk
     print("\nStep 3: Generating document embeddings...")
 
-    document_embeddings = model.encode(
-        [chunk["text"] for chunk in chunks],
-        convert_to_tensor=True,
-        normalize_embeddings=True,
-        show_progress_bar=True,
+    document_embeddings = np.asarray(
+        list(model.embed([chunk["text"] for chunk in chunks]))
     )
+    document_embeddings /= np.linalg.norm(document_embeddings, axis=1, keepdims=True)
 
     print("Embeddings generated successfully!")
     print(f"Total vectors: {len(chunks)}")
@@ -126,32 +173,23 @@ def main():
             continue
 
         # Convert the question into an embedding
-        question_embedding = model.encode(
-            question,
-            convert_to_tensor=True,
-            normalize_embeddings=True,
-        )
+        question_embedding = next(model.embed([question]))
+        question_embedding = question_embedding / np.linalg.norm(question_embedding)
 
         # Compare the question against all document chunks
-        scores = util.cos_sim(
-            question_embedding,
-            document_embeddings,
-        )[0]
+        scores = document_embeddings @ question_embedding
 
         # Retrieve the three most similar chunks
         top_k = min(3, len(chunks))
-        results = scores.topk(top_k)
+        top_indices = np.argsort(scores)[-top_k:][::-1]
 
         print("\n--- MOST RELEVANT PASSAGES ---")
 
-        for rank, (score, index) in enumerate(
-            zip(
-                results.values.tolist(),
-                results.indices.tolist(),
-            ),
-            start=1,
-        ):
+        retrieved_chunks = []
+        for rank, index in enumerate(top_indices, start=1):
             result = chunks[index]
+            score = scores[index]
+            retrieved_chunks.append(result)
 
             print(f"\nResult {rank}")
             print(f"Source: {result['source']}")
@@ -160,6 +198,12 @@ def main():
             print("-" * 55)
             print(result["text"])
             print("-" * 55)
+
+        print("\n--- CAMPUS-IQ RAG ANSWER ---")
+        try:
+            print(generate_rag_answer(question, retrieved_chunks))
+        except Exception as error:
+            print(f"RAG generation failed: {error}")
 
 
 # ==========================================

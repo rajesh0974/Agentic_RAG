@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from database import get_db, test_connection
 from Auth.router import router as auth_router
+from rag_router import router as rag_router
 
 app = FastAPI(
     title="Campus-IQ API",
@@ -13,6 +14,7 @@ app = FastAPI(
 )
 
 app.include_router(auth_router)
+app.include_router(rag_router)
 
 
 @app.get("/")

@@ -5,7 +5,7 @@ psycopg[binary]
 pgvector
 pydantic-settings
 python-multipart
-sentence-transformers
+fastembed
 pymupdf
 python-docx
 langgraph
@@ -13,3 +13,5 @@ openai
 alembic
 PyJWT
 passlib[argon2]
+python-dotenv
+httpx
