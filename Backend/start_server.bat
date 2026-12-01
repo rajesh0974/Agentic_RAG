@@ -3,7 +3,7 @@ setlocal
 
 cd /d "%~dp0"
 set "PORT=%~1"
-if "%PORT%"=="" set "PORT=8002"
+if "%PORT%"=="" set "PORT=8000"
 set "PYTHON=.venv\Scripts\python.exe"
 
 if not exist "%PYTHON%" (

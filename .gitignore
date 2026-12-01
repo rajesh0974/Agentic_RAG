@@ -15,6 +15,19 @@ venv/
 # Logs and local runtime artifacts
 *.log
 
+# Python build and test artifacts
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+
+# Node and frontend build artifacts
+node_modules/
+.next/
+out/
+coverage/
+
 # Editor and operating-system files
 .vscode/
 .idea/
