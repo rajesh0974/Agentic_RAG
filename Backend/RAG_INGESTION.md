@@ -1,4 +1,4 @@
-# Campus-IQ RAG API and Colab ingestion
+# Verity Campus RAG API and document ingestion
 
 ## Protected endpoints
 
@@ -6,6 +6,19 @@
 - `POST /rag/admin/documents` accepts PDF multipart uploads and is restricted to admins. Supply optional form fields `regulation`, `academic_year`, `department`, and `college` to tag every uploaded PDF.
 
 Non-admin queries are automatically scoped to their own department and college, while general documents with no department/college tag remain visible. The API only returns citations resolved to chunks retrieved from the database. Retrieval defaults to a cosine similarity threshold of `0.42`; tune `RAG_MIN_SIMILARITY` using representative questions before production use.
+
+## Hallucination resistance
+
+The answer flow is bounded: retrieve passages above the configured similarity threshold, generate from those passages, then validate every citation marker and require a citation on every answer sentence. Unknown citations or uncited sentences trigger an extractive fallback: the best matching source sentence is returned verbatim with its database-backed citation. If no relevant sentence is found, the API abstains. Retrieved text is treated as untrusted data in the model instructions. The response includes `abstained`, confidence based on the cited passage match, and citations with source page and similarity. These checks improve grounding but do not prove that a cited passage entails its claim; calibrate retrieval and the model against representative questions before deployment.
+
+## Run the app
+
+1. Configure `Backend/.env` from `.env.example`, including PostgreSQL, JWT, and OpenRouter settings.
+2. Start the API from `Backend` with `./start_server.ps1` (API docs are at `http://localhost:8000/docs`).
+3. Set `NEXT_PUBLIC_API_URL=http://localhost:8000` in `frontend/.env.local` if the API uses a different address, then run `npm run dev` from `frontend`.
+4. Set `FRONTEND_ORIGINS` in the backend environment to a comma-separated list of exact deployed frontend origins. The default allows local development only.
+
+Sign in with an existing account. Administrators can expand the document management section in the UI to upload PDFs. The API retains its role and department access controls.
 
 ## Ingest a Google Drive folder from Colab
 

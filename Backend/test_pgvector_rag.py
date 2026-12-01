@@ -13,7 +13,7 @@ from rag_pipeline import (
     retrieve_chunks,
 )
 
-PDF_PATH = Path(__file__).resolve().parent / "test_documents" / "B.Tech (R23)-Academic Regulations.pdf"
+DOCUMENTS_DIR = Path(__file__).resolve().parent / "test_documents"
 
 
 def main() -> None:
@@ -32,15 +32,19 @@ def main() -> None:
         raise RuntimeError("The configured embedding model does not produce 384-dimensional vectors")
     print(f"Embedding model: {EMBEDDING_MODEL_NAME} ({EMBEDDING_DIMENSIONS} dimensions)")
 
+    pdf_paths = sorted(DOCUMENTS_DIR.glob("*.pdf"))
+    if not pdf_paths:
+        raise RuntimeError(f"No PDF files found in {DOCUMENTS_DIR}")
     with SessionLocal() as session:
-        inserted, reused = ingest_pdf(session, PDF_PATH, model)
-        print(f"Ingestion complete: {inserted} inserted, {reused} existing chunks reused.")
+        for pdf_path in pdf_paths:
+            inserted, reused = ingest_pdf(session, pdf_path, model)
+            print(f"{pdf_path.name}: {inserted} chunks inserted, {reused} existing chunks reused.")
 
-    print("Ask questions about the R23 regulations. Type 'exit' to stop.")
+    print("Ask questions about the indexed PDF documents. Type 'exit' to stop.")
     while True:
         question = input("\nYour question: ").strip()
         if question.lower() in {"exit", "quit"}:
-            print("Campus-IQ RAG test completed.")
+            print("Source-Grounded Answers test completed.")
             break
         if not question:
             continue
@@ -54,7 +58,7 @@ def main() -> None:
                     f"\nSource: {chunk['source']} | Page: {chunk['page']} "
                     f"| Cosine similarity: {chunk['similarity']:.4f}\n{chunk['text']}"
                 )
-            print("\n--- CAMPUS-IQ RAG ANSWER ---")
+            print("\n--- SOURCE-GROUNDED ANSWER ---")
             response = generate_rag_response(question, retrieved)
             print(response["answer"])
             if response["citations"]:

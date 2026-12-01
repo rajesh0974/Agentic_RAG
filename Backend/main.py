@@ -1,16 +1,25 @@
 from fastapi import Depends, FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from database import get_db, test_connection
+from config import settings
 from Auth.router import router as auth_router
 from rag_router import router as rag_router
 
 app = FastAPI(
-    title="Campus-IQ API",
-    description="Agentic RAG-Based College Knowledge Assistant",
-    version="1.0.0",
+    title="Verity Campus RAG API",
+    description="Hallucination-resistant, evidence-grounded college knowledge assistant",
+    version="2.0.0",
+)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[origin.strip() for origin in settings.FRONTEND_ORIGINS.split(",") if origin.strip()],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 app.include_router(auth_router)
@@ -20,7 +29,7 @@ app.include_router(rag_router)
 @app.get("/")
 def home():
     return {
-        "message": "Campus-IQ API is running",
+        "message": "Verity Campus RAG API is running",
         "docs": "/docs",
         "database_health": "/health/db",
     }

@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     OPENROUTER_API_KEY: str | None = None
     OPENROUTER_MODEL: str = "openrouter/free"
     RAG_MIN_SIMILARITY: float = Field(default=0.42, ge=0.0, le=1.0)
+    FRONTEND_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000"
 
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",

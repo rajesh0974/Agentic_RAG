@@ -56,6 +56,8 @@ class RagAskResponse(BaseModel):
     answer: str
     citations: list[RagCitation]
     retrieved_count: int
+    abstained: bool
+    confidence: float
 
 
 @router.post("/ask", response_model=RagAskResponse)
