@@ -6,11 +6,11 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from Auth.dependencies import get_current_user
-from config import settings
-from database import SessionLocal, engine
-from main import app
-from rag_pipeline import ABSTENTION, answer_question, get_embedding_model, retrieve_chunks, validate_citations
+from app.auth.dependencies import get_current_user
+from app.core.config import settings
+from app.core.database import SessionLocal, engine
+from app.main import app
+from app.rag.pipeline import ABSTENTION, answer_question, get_embedding_model, retrieve_chunks, validate_citations
 
 atexit.register(engine.dispose)
 
@@ -58,7 +58,7 @@ class DatabaseRetrievalTests(unittest.TestCase):
         self.assertTrue(all(match["source"] and match["page"] > 0 for match in matches))
 
     def test_unrelated_question_abstains_without_calling_llm(self):
-        with SessionLocal() as db, patch("rag_pipeline.generate_rag_response") as generate:
+        with SessionLocal() as db, patch("app.rag.pipeline.generate_rag_response") as generate:
             result = answer_question(db, "What is the refund policy for hostel fees?", model=self.model)
         self.assertEqual(result["answer"], ABSTENTION)
         self.assertEqual(result["citations"], [])

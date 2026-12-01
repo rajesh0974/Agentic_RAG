@@ -7,13 +7,19 @@ A full-stack, access-scoped RAG application with a FastAPI backend and a Next.js
 ```text
 Agentic-RAG/
 |-- Backend/
-|   |-- Auth/                  Authentication, authorization, and account services
+|   |-- app/
+|   |   |-- main.py            FastAPI application and route registration
+|   |   |-- models.py          SQLAlchemy models
+|   |   |-- core/              Configuration and database infrastructure
+|   |   |-- auth/              Authentication and authorization feature
+|   |   `-- rag/               RAG pipeline and API feature
 |   |-- alembic/               Database migrations
-|   |-- postman/               API collections and Postman workspace files
+|   |-- scripts/               Operational scripts
+|   |-- tests/                 Backend test suite
+|   |-- docs/                  Backend documentation
+|   |-- postman/               API collections
 |   |-- test_documents/        Local PDF fixtures
-|   |-- main.py                FastAPI application entry point
-|   |-- rag_pipeline.py        Chunking, embeddings, retrieval, and answer generation
-|   |-- rag_router.py          RAG API routes
+|   |-- main.py                Backward-compatible entry point
 |   |-- requirements.txt       Python dependencies
 |   `-- .env.example           Backend environment template
 `-- frontend/

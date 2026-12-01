@@ -9,7 +9,7 @@ from openai import OpenAI
 import pymupdf
 
 
-load_dotenv(Path(__file__).with_name(".env"))
+load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
 OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "openrouter/free")
 
@@ -26,9 +26,7 @@ client = OpenAI(
 # 1. PDF CONFIGURATION
 # ==========================================
 
-PDF_PATH = Path(
-    "test_documents/B.Tech (R23)-Academic Regulations.pdf"
-)
+PDF_PATH = Path(__file__).resolve().parents[1] / "test_documents" / "B.Tech (R23)-Academic Regulations.pdf"
 
 CHUNK_SIZE = 180
 

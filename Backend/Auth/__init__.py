@@ -1,1 +1,1 @@
-"""Authentication endpoints and services for Campus-IQ."""
+"""Backward-compatible authentication package."""

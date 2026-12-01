@@ -4,8 +4,8 @@ from pathlib import Path
 from fastembed import TextEmbedding
 from sqlalchemy import text
 
-from database import SessionLocal, engine
-from rag_pipeline import (
+from app.core.database import SessionLocal, engine
+from app.rag.pipeline import (
     EMBEDDING_DIMENSIONS,
     EMBEDDING_MODEL_NAME,
     generate_rag_response,
