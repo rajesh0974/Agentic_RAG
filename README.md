@@ -4,7 +4,7 @@ A full-stack, access-scoped RAG application with a FastAPI backend and a Next.js
 
 ## Project structure
 
-```text
+```tex
 Agentic-RAG/
 |-- Backend/
 |   |-- app/
