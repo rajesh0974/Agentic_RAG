@@ -74,7 +74,7 @@ Open `http://localhost:3000`.
 Run the backend quality tests from the `Backend` directory:
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest test_rag_quality.py
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p test_rag_quality.py
 ```
 
 Build the frontend:
@@ -84,4 +84,4 @@ npm run build
 ```
 
 
-troubleshooting tip you know applies to the project.
+
