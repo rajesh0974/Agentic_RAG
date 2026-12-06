@@ -82,3 +82,6 @@ Build the frontend:
 ```powershell
 npm run build
 ```
+
+
+troubleshooting tip you know applies to the project.
