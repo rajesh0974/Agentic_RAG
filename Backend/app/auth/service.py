@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.schemas import AdminUserCreate, StudentRegister
 from app.auth.security import hash_password, verify_password
-from app.models import Notice, User
+from app.models import Notice, User, WorkspaceEntry
 
 
 def register_student(db: Session, data: StudentRegister) -> User:
@@ -26,7 +26,7 @@ def create_user(db: Session, data: StudentRegister | AdminUserCreate, role: str)
     if reg_no_exists:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="An account with this registration number already exists")
 
-    user = User(**data.model_dump(exclude={"password", "role"}), hashed_password=hash_password(data.password), role=role)
+    user = User(**data.model_dump(exclude={"password", "role"}), hashed_password=hash_password(data.password), role=role, must_change_password=isinstance(data, AdminUserCreate))
     db.add(user)
     try:
         db.commit()
@@ -108,7 +108,7 @@ def list_class_users(db: Session, user: User) -> tuple[list[User], int]:
     return users, len(users)
 
 
-def create_class_notice(db: Session, coordinator: User, title: str, body: str) -> Notice:
+def create_class_notice(db: Session, coordinator: User, title: str, body: str, category: str = 'Notice', deadline=None) -> Notice:
     if not coordinator.class_assignment:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Class Coordinator has no class assignment")
     notice = Notice(
@@ -119,7 +119,15 @@ def create_class_notice(db: Session, coordinator: User, title: str, body: str) -
         class_assignment=coordinator.class_assignment,
         created_by=coordinator.id,
     )
+    if category in ("Assignment", "Workshop", "Seminar") and not deadline:
+        raise HTTPException(422, "A deadline or start time is required for this notice type")
     db.add(notice)
+    if deadline:
+        db.flush()
+        db.add(WorkspaceEntry(user_id=coordinator.id, kind="event", data={
+            "title": title, "starts": deadline.isoformat(), "category": category, "notice_id": notice.id,
+            "college": notice.college, "department": notice.department, "class_assignment": notice.class_assignment
+        }))
     db.commit()
     db.refresh(notice)
     return notice

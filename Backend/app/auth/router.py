@@ -1,10 +1,14 @@
-from fastapi import APIRouter, Depends, status
+from app.push import notify_class
+from fastapi import BackgroundTasks, APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_current_user, require_roles
-from app.auth.schemas import AdminUserCreate, AccountStatusUpdate, ClassAssignmentUpdate, DashboardResponse, LoginRequest, NoticeCreate, NoticeResponse, RoleUpdate, StudentRegister, TokenResponse, UserListResponse, UserResponse
-from app.auth.security import create_access_token
-from app.auth.service import authenticate_user, create_class_notice, create_staff_user, list_class_users, list_department_users, list_users, list_visible_notices, register_student, update_account_status, update_class_assignment, update_user_role
+from app.auth.schemas import AdminUserCreate, AccountStatusUpdate, ClassAssignmentUpdate, DashboardResponse, LoginRequest, NoticeCreate, NoticeResponse, RoleUpdate, StudentRegister, UserListResponse, UserResponse
+from app.auth.sessions import Refresh, digest, sign_in
+from app.auth.dependencies import authenticated_user
+from app.models import AuthKey, PushDevice
+from sqlalchemy import delete
+from app.auth.service import create_class_notice, create_staff_user, list_class_users, list_department_users, list_users, list_visible_notices, register_student, update_account_status, update_class_assignment, update_user_role
 from app.core.database import get_db
 from app.models import User
 
@@ -17,20 +21,22 @@ def register(data: StudentRegister, db: Session = Depends(get_db)):
     return register_student(db, data)
 
 
-@router.post("/login", response_model=TokenResponse)
+@router.post("/login")
 def login(data: LoginRequest, db: Session = Depends(get_db)):
-    user = authenticate_user(db, data.email, data.password)
-    return TokenResponse(access_token=create_access_token(user.id, user.role))
+    return sign_in(db, data.email, data.password, data.remember)
 
 
 @router.get("/me", response_model=UserResponse)
-def profile(user: User = Depends(get_current_user)):
+def profile(user: User = Depends(authenticated_user)):
     return user
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
-def logout():
-    """JWT logout is client-side until token revocation is introduced."""
+def logout(data: Refresh | None = None, db: Session = Depends(get_db)):
+    if data:
+        db.execute(delete(PushDevice).where(PushDevice.session_id == digest(data.refresh_token)))
+        db.execute(delete(AuthKey).where(AuthKey.digest == digest(data.refresh_token), AuthKey.purpose == "refresh"))
+        db.commit()
     return None
 
 
@@ -92,7 +98,7 @@ def admin_update_role(
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     if data.class_assignment is not None:
-        update_class_assignment(db, user, data.class_assignment)
+        user.class_assignment = data.class_assignment
     return update_user_role(db, user, data.role, admin)
 
 
@@ -152,10 +158,13 @@ def coordinator_class_users(
 @router.post("/coordinator/notices", response_model=NoticeResponse, status_code=status.HTTP_201_CREATED)
 def coordinator_create_notice(
     data: NoticeCreate,
+    tasks: BackgroundTasks,
     coordinator: User = Depends(require_roles("class_coordinator")),
     db: Session = Depends(get_db),
 ):
-    return create_class_notice(db, coordinator, data.title, data.body)
+    notice = create_class_notice(db, coordinator, data.title, data.body, data.category, data.deadline)
+    tasks.add_task(notify_class, notice.id)
+    return notice
 
 
 @router.get("/notices", response_model=list[NoticeResponse])

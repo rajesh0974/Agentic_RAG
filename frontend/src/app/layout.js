@@ -1,28 +1,19 @@
-import { Geist, Geist_Mono } from "next/font/google";
+import Install from "../components/Install";
 import "./globals.css";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
+import { site } from "../lib/site";
 export const metadata = {
-  title: "Verity | Hallucination-Resistant Campus RAG",
-  description: "A college knowledge assistant grounded in cited source documents.",
+  title: site.name,
+  description: site.tagline,
+  manifest: "/manifest.webmanifest",
+  icons: { icon: "/campus.svg" },
 };
-
-export default function RootLayout({ children }) {
+export default function Layout({ children }) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html lang="en">
+      <body>
+        <Install />
+        {children}
+      </body>
     </html>
   );
 }

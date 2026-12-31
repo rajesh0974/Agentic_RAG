@@ -66,6 +66,12 @@ def ask_rag(
     user: User = Depends(require_roles(*SUPPORTED_ROLES)),
     db: Session = Depends(get_db),
 ):
+    return answer_for_user(data, user, db)
+
+
+def answer_for_user(data, user, db, progress=None):
+    if progress:
+        progress("Searching permitted sources")
     filters = {
         "model": get_embedding_model(),
         "regulation": data.regulation,
@@ -82,7 +88,12 @@ def ask_rag(
         filters.update(department=data.department, college=data.college)
 
     try:
-        return answer_question(db, data.question.strip(), **filters)
+        from app.administration import retrieval_threshold
+        filters["min_similarity"] = retrieval_threshold(db)
+        if not any((data.regulation, data.academic_year, data.source_document, data.college, data.department)):
+            from app.rag.notices import matching_notices
+            filters["notice_chunks"] = matching_notices(db, user, data.question, filters["model"], filters["min_similarity"])
+        return answer_question(db, data.question.strip(), progress=progress, **filters)
     except RuntimeError as error:
         if "OPENROUTER_API_KEY" in str(error):
             raise HTTPException(status_code=503, detail="RAG answer generation is not configured")

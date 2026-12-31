@@ -1,70 +1,209 @@
-"use client";
-
-import { useState } from "react";
-
-const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-
+import Brand from "../components/Brand";
+import Theme from "../components/Theme";
+const roles = [
+  ["Student", "Find academic rules and class deadlines."],
+  ["Faculty", "Consult department sources and circulars."],
+  ["Class coordinator", "Post notices and organize class events."],
+  ["Administrator", "Manage accounts and index campus documents."],
+];
 export default function Home() {
-  const [token, setToken] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [question, setQuestion] = useState("");
-  const [answer, setAnswer] = useState(null);
-  const [files, setFiles] = useState([]);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
-
-  async function request(path, options = {}) {
-    const response = await fetch(`${API}${path}`, {
-      ...options,
-      headers: { ...(options.body instanceof FormData ? {} : { "Content-Type": "application/json" }), ...(token ? { Authorization: `Bearer ${token}` } : {}), ...options.headers },
-    });
-    const data = response.status === 204 ? null : await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data?.detail || "Request failed. Check the API connection and your account.");
-    return data;
-  }
-
-  async function login(event) {
-    event.preventDefault(); setBusy(true); setMessage("");
-    try { const data = await request("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }); setToken(data.access_token); setMessage("Signed in. Your questions are scoped to your account."); }
-    catch (error) { setMessage(error.message); }
-    finally { setBusy(false); }
-  }
-
-  async function ask(event) {
-    event.preventDefault(); if (!token) { setMessage("Sign in to ask a question."); return; }
-    setBusy(true); setMessage(""); setAnswer(null);
-    try { setAnswer(await request("/rag/ask", { method: "POST", body: JSON.stringify({ question }) })); }
-    catch (error) { setMessage(error.message); }
-    finally { setBusy(false); }
-  }
-
-  async function upload(event) {
-    event.preventDefault(); if (!token || !files.length) return;
-    setBusy(true); setMessage("");
-    const body = new FormData(); [...files].forEach((file) => body.append("files", file));
-    try { const data = await request("/rag/admin/documents", { method: "POST", body }); setMessage(`Indexed ${data.documents.length} document(s).`); setFiles([]); event.target.reset(); }
-    catch (error) { setMessage(error.message); }
-    finally { setBusy(false); }
-  }
-
-  return <main className="shell">
-    <header className="topbar"><a className="brand" href="#top"><span className="brand-mark">V</span><span>VERITY<span className="brand-light"> / CAMPUS</span></span></a><div className="top-status"><i /> Evidence-grounded assistant</div></header>
-    <section className="hero" id="top">
-      <div className="eyebrow"><span>01</span> COLLEGE KNOWLEDGE, VERIFIED</div>
-      <h1>Answers with<br /><em>evidence behind them.</em></h1>
-      <p className="intro">Ask about your academic documents. Every answer is grounded in retrieved passages, linked to its source, and withheld when the evidence is not strong enough.</p>
-      <div className="assurance"><span>✳</span><div><b>Hallucination-resistant by design</b><small>Retrieval threshold · cited claims · safe abstention</small></div></div>
-    </section>
-    <section className="workspace">
-      <div className="section-head"><div><div className="eyebrow"><span>02</span> KNOWLEDGE ASSISTANT</div><h2>Ask your documents</h2></div><span className={`auth-chip ${token ? "signed" : ""}`}><i />{token ? "SIGNED IN" : "SIGN IN REQUIRED"}</span></div>
-      {!token && <form className="login-card" onSubmit={login}><div className="card-title"><b>Sign in to your campus account</b><span>Secure, role-scoped access</span></div><div className="login-fields"><input type="email" required placeholder="Email address" value={email} onChange={(e) => setEmail(e.target.value)} /><input type="password" required placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} /><button disabled={busy}>SIGN IN <span>↗</span></button></div></form>}
-      <form className="ask-card" onSubmit={ask}><label htmlFor="question">YOUR QUESTION</label><textarea id="question" minLength={3} maxLength={1000} required placeholder="e.g. What is the minimum attendance required for students?" value={question} onChange={(e) => setQuestion(e.target.value)} /><div className="ask-footer"><span>Answers use your permitted college and department sources.</span><button className="ask-button" disabled={busy || !token}>{busy ? "WORKING…" : "ASK VERITY"}<span>↗</span></button></div></form>
-      {message && <div className="notice" role="status">{message}</div>}
-      {answer && <article className={`answer-card ${answer.abstained ? "abstain" : ""}`}><div className="answer-heading"><span>{answer.abstained ? "EVIDENCE NOT SUFFICIENT" : "GROUNDED RESPONSE"}</span><span>{answer.abstained ? "SAFE ABSTENTION" : `CONFIDENCE ${Math.round(answer.confidence * 100)}%`}</span></div><p>{answer.answer}</p>{answer.citations.length > 0 && <div className="sources"><b>VERIFIED SOURCES</b>{answer.citations.map((source) => <div className="source" key={source.chunk_id}><span className="source-icon">↗</span><span>{source.source}<small>Page {source.page} · similarity {Math.round(source.similarity * 100)}%</small></span></div>)}</div>}<div className="trace">Evidence pass · {answer.retrieved_count} passage{answer.retrieved_count === 1 ? "" : "s"} retrieved</div></article>}
-    </section>
-    <section className="method"><div className="eyebrow"><span>03</span> BUILT TO STAY GROUNDED</div><div className="method-grid"><div><b>01 / RETRIEVE</b><p>Semantic search finds relevant, access-scoped passages from indexed PDFs.</p></div><div><b>02 / GROUND</b><p>The model is instructed to answer only from those passages and cite each claim.</p></div><div><b>03 / VERIFY</b><p>Unknown citations and uncited sentences fail closed. Weak evidence gets no guess.</p></div></div></section>
-    {token && <section className="admin-area"><details><summary>Administrator · add source documents</summary><form className="upload-form" onSubmit={upload}><p>PDF files are split, embedded, and indexed for retrieval. Admin access is required.</p><input type="file" accept="application/pdf,.pdf" multiple onChange={(e) => setFiles(e.target.files)} /><button disabled={busy || !files.length}>INDEX PDFS</button></form></details></section>}
-    <footer><span>SOURCE-GROUNDED ANSWERS</span><span>Grounded in sources. Honest about uncertainty.</span></footer>
-  </main>;
+  return (
+    <>
+      <header className="bar">
+        <Brand />
+        <nav>
+          <a href="#how">How it works</a>
+          <a href="#features">Features</a>
+          <a href="#roles">Roles</a>
+        </nav>
+        <div className="actions">
+          <Theme />
+          <a className="button" href="/login">
+            Log in ↗
+          </a>
+        </div>
+      </header>
+      <main className="landing">
+        <section id="hero" className="hero">
+          <div>
+            <span className="kicker">CAMPUS KNOWLEDGE ASSISTANT</span>
+            <h1>
+              Ask your college.
+              <br />
+              <em>Get answers you can verify.</em>
+            </h1>
+            <p>
+              Ask a question about your college. Find the answer in your
+              academic documents and see exactly which page supports it.
+            </p>
+            <div className="actions">
+              <a className="button primary" href="/login">
+                Open your workspace ↗
+              </a>
+              <a className="button" href="#how">
+                How it works ↓
+              </a>
+            </div>
+          </div>
+          <article className="preview">
+            <div className="previewhead">
+              <span className="dot" /> Sample conversation
+            </div>
+            <p className="bubble">
+              Where can I check the attendance requirement?
+            </p>
+            <h3>
+              Start with the attendance section in your academic regulations.
+            </h3>
+            <div className="citation">
+              ▤ &nbsp; Academic regulations · Sample source
+            </div>
+          </article>
+        </section>
+        <section className="strip">
+          Academic regulations <i>✦</i> Course handbooks <i>✦</i> Exam circulars{" "}
+          <i>✦</i> Class notices
+        </section>
+        <section id="bento">
+          <div className="kicker">THE WORKSPACE</div>
+          <h2>From question to source.</h2>
+          <div className="tiles">
+            {[
+              [
+                "01",
+                "Document chat",
+                "Ask about a rule and inspect the pages behind the answer.",
+              ],
+              [
+                "02",
+                "Academic calendar",
+                "See upcoming exams, assignments and deadlines.",
+              ],
+              [
+                "03",
+                "Class notices",
+                "Read updates shared with your class and department.",
+              ],
+              [
+                "04",
+                "Saved conversations",
+                "Search earlier questions and return to a discussion.",
+              ],
+            ].map(([n, t, d]) => (
+              <article key={n}>
+                <small>{n}</small>
+                <h3>{t}</h3>
+                <p>{d}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+        <section id="how">
+          <div className="kicker">HOW IT WORKS</div>
+          <h2>Follow the evidence.</h2>
+          <ol className="steps">
+            {[
+              "Ask a campus question",
+              "Retrieve permitted passages",
+              "Check the supporting evidence",
+              "Read a cited answer or an explanation of missing evidence",
+            ].map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ol>
+        </section>
+        <section id="features">
+          <div className="kicker">SOURCE VERIFICATION</div>
+          <h2>Built for trust.</h2>
+          <div className="tiles">
+            <article>
+              <h3>Read the supporting page</h3>
+              <p>
+                Expand a citation to inspect its passage and open the indexed
+                PDF.
+              </p>
+            </article>
+            <article>
+              <h3>Access follows your account</h3>
+              <p>
+                Your college, department and class determine which sources and
+                updates appear.
+              </p>
+            </article>
+          </div>
+        </section>
+        <section id="roles">
+          <div className="kicker">CAMPUS ACCESS</div>
+          <h2>Built for every role.</h2>
+          <div className="tiles">
+            {roles.map(([t, d]) => (
+              <article key={t}>
+                <h3>{t}</h3>
+                <p>{d}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+        <section>
+          <h2>Sample feedback</h2>
+          <div className="tiles">
+            {[
+              "I want to check the page behind an attendance answer.",
+              "I need one place to look up class deadlines.",
+              "I want to see which questions need better sources.",
+            ].map((t) => (
+              <article key={t}>
+                <small>Sample</small>
+                <p>{t}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+        <section>
+          <h2>Common questions</h2>
+          {[
+            [
+              "How do I verify a source?",
+              "Expand a citation to inspect its supporting passage. For retained PDFs, open the original at the cited page.",
+            ],
+            [
+              "Can I ask by voice?",
+              "Choose English or Telugu in chat and enable the microphone in a supported browser.",
+            ],
+            [
+              "Who can register?",
+              "Students can create an account. Campus administrators provision staff accounts.",
+            ],
+            [
+              "Which documents can I access?",
+              "Your college and department determine the sources available to your account.",
+            ],
+            [
+              "What if a source is missing?",
+              "The assistant abstains when the evidence is insufficient. You can report the missing source.",
+            ],
+            [
+              "How do I sign in?",
+              "Use your campus email or registration number and password.",
+            ],
+          ].map(([q, a]) => (
+            <details key={q}>
+              <summary>{q}</summary>
+              <p>{a}</p>
+            </details>
+          ))}
+        </section>
+        <section className="cta">
+          <h2>Ask your first campus question.</h2>
+          <a className="button primary" href="/login">
+            Get started ↗
+          </a>
+        </section>
+      </main>
+      <footer>
+        <Brand />
+        <a href="/register">Student registration</a>
+      </footer>
+    </>
+  );
 }

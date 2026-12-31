@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
 
 
 Role = Literal["student", "faculty", "class_coordinator", "hod", "admin"]
@@ -47,13 +47,14 @@ class AdminUserCreate(AccountDetails):
 
 
 class LoginRequest(BaseModel):
-    email: str = Field(min_length=3, max_length=255)
+    remember: bool = False
+    email: str = Field(min_length=2, max_length=255, validation_alias=AliasChoices("identifier", "email"))
     password: str = Field(min_length=1, max_length=128)
 
     @field_validator("email")
     @classmethod
     def normalise_email(cls, value: str) -> str:
-        return value.strip().lower()
+        return value.strip()
 
 
 class UserResponse(BaseModel):
@@ -69,6 +70,7 @@ class UserResponse(BaseModel):
     phone: str
     email: str
     role: str
+    must_change_password: bool
     is_active: bool
     created_at: datetime
 
@@ -116,6 +118,8 @@ class ClassAssignmentUpdate(BaseModel):
 
 
 class NoticeCreate(BaseModel):
+    category: Literal["Notice", "Announcement", "Timetable", "Assignment", "Workshop", "Seminar"] = "Notice"
+    deadline: datetime | None = None
     title: str = Field(min_length=2, max_length=200)
     body: str = Field(min_length=1, max_length=10_000)
 

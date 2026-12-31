@@ -13,5 +13,6 @@ openai
 alembic
 PyJWT
 passlib[argon2]
+firebase-admin
 python-dotenv
 httpx

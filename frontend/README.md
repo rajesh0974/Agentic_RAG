@@ -1,36 +1,55 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# VeriCampus web workspace
 
-## Getting Started
+The Next.js application uses the existing FastAPI accounts, PostgreSQL database and role permissions. The public landing page is at `/`. Sign in at `/login` using a campus email or the registration number recorded on the account. Existing accounts retain their passwords.
 
-First, run the development server:
+| Backend role | Home | Additional access |
+| --- | --- | --- |
+| Student | `/chat` | Saved questions, calendar and class notices |
+| Faculty | `/faculty` | Department notices |
+| HOD | `/faculty` | Department directory, class assignments and department events |
+| Class coordinator | `/coordinator` | Class roster, notices, assignments and events |
+| Admin | `/admin` | Staff provisioning, CSV import, account status, document ingestion and version replacement, query traces, feedback review, evaluation and retrieval settings |
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Run locally
+
+From `Backend`, install the requirements, configure `.env` from `.env.example`, then run the following in PowerShell.
+
+```powershell
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\start_server.ps1
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+From `frontend`, copy `.env.example` to `.env.local`, then run `npm ci` and `npm run dev`. Open `http://localhost:3000`. The server-side `API_BASE_URL` defaults to the FastAPI service on port 8000. For production, set `PUBLIC_APP_ORIGIN` to the public HTTPS origin and set `PUBLIC_APP_URL` on the backend to the same origin.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+## Accounts and recovery
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Students register at `/register`. Provision staff in the admin user screen and give each staff member their temporary password. The API requires a password change before granting campus access. Create the first administrator using the bootstrap script in the root README.
 
-## Learn More
+The Next.js server keeps access and refresh tokens in HttpOnly cookies. FastAPI checks the current account and role on protected requests. Refresh tokens rotate, and logout revokes the browser session. Remembered sessions last up to 30 days. Other sessions use browser-session cookies with an eight-hour server limit.
 
-To learn more about Next.js, take a look at the following resources:
+Configure the backend SMTP host, port, sender and optional credentials for reset emails. The server uses STARTTLS and sends a single-use link valid for 15 minutes. Each password change revokes the user's browser sessions.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Documents, notices and devices
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+PDF ingestion retains the original for authenticated source viewing. Open a citation in chat to read the retrieved passage and open its page. Previously indexed PDFs need one upload of the original before the viewer can offer a PDF link. Version replacement excludes the superseded source from future retrieval. Text notices are searchable within their campus scope immediately after publication.
 
-## Deploy on Vercel
+Install the PWA from a supporting browser over HTTPS or localhost. Speech recognition and playback use the browser's available English and Telugu support. To enable device alerts, configure the Firebase web variables in the frontend environment before building. Install the backend requirements, set `FCM_ENABLED=true` and provide Firebase Application Default Credentials through the backend process environment. Enable device notifications from the Notifications screen.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Validation
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+With the backend environment and migrations in place, run the API integration tests from `Backend`.
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests
+```
+
+Run the frontend checks from `frontend`.
+
+```powershell
+npm run lint
+npm run build
+npm run test:login
+```
+
+The browser suite starts a temporary API and frontend on loopback ports 18861 and 18862. Test accounts live in a rolled-back database transaction. The suite uses installed Edge on Windows or Playwright Chromium on other platforms. A working pgvector installation is required for document retrieval. Live answer generation also requires the configured OpenRouter service.
+

@@ -22,6 +22,20 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+from app.auth.sessions import router as sessions_router
+from app.workspace import router as workspace_router
+
+from app.push import router as push_router
+
+from app.administration import router as administration_router
+
+app.include_router(administration_router)
+from app.classroom import router as classroom_router
+
+app.include_router(classroom_router)
+app.include_router(push_router)
+app.include_router(workspace_router)
+app.include_router(sessions_router)
 app.include_router(auth_router)
 app.include_router(rag_router)
 

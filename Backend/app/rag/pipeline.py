@@ -15,7 +15,8 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.models import DocumentChunk
+from sqlalchemy.dialects.postgresql import insert
+from app.models import DocumentChunk, SourceFile, SupersededDocument
 
 EMBEDDING_MODEL_NAME = "all-MiniLM-L6-v2"
 EMBEDDING_DIMENSIONS = 384
@@ -35,6 +36,12 @@ def extract_pdf_chunks(pdf_path: Path) -> list[dict[str, Any]]:
     with pymupdf.open(pdf_path) as pdf:
         for page_number, page in enumerate(pdf, start=1):
             words = page.get_text("text").split()
+            if not words and page.get_images() and settings.OCR_LANGUAGE:
+                try:
+                    text_page = page.get_textpage_ocr(language=settings.OCR_LANGUAGE, full=True)
+                    words = page.get_text("text", textpage=text_page).split()
+                except RuntimeError as error:
+                    raise ValueError(f"OCR unavailable for page {page_number}. Check the configured Tesseract language data.") from error
             for start in range(0, len(words), CHUNK_SIZE):
                 content = " ".join(words[start : start + CHUNK_SIZE]).strip()
                 if content:
@@ -78,7 +85,9 @@ def ingest_pdf(
     existing_count = session.scalar(
         select(func.count()).select_from(DocumentChunk).where(DocumentChunk.document_hash == document_hash)
     ) or 0
+    session.execute(insert(SourceFile).values(document_hash=document_hash, content=pdf_bytes).on_conflict_do_nothing())
     if existing_count == len(chunks):
+        session.commit()
         return 0, existing_count
 
     # Keep rows created by the earlier content-only hash scheme instead of duplicating this PDF.
@@ -146,7 +155,7 @@ def retrieve_chunks(
         raise ValueError(f"Query vector must have {EMBEDDING_DIMENSIONS} dimensions")
 
     distance = DocumentChunk.embedding.cosine_distance(query_vector).label("distance")
-    conditions = []
+    conditions = [DocumentChunk.document_hash.not_in(select(SupersededDocument.document_hash))]
     for column, value in (
         (DocumentChunk.regulation, regulation),
         (DocumentChunk.academic_year, academic_year),
@@ -293,10 +302,14 @@ def extractive_fallback(
     }]
 
 
-def answer_question(session: Session, question: str, **filters: Any) -> dict[str, Any]:
+def answer_question(session: Session, question: str, *, notice_chunks=None, progress=None, **filters: Any) -> dict[str, Any]:
     retrieved = retrieve_chunks(session, question, **filters)
+    if notice_chunks:
+        retrieved = sorted(retrieved + notice_chunks, key=lambda chunk: chunk["similarity"], reverse=True)[:5]
     if not retrieved:
         return {"answer": ABSTENTION, "citations": [], "retrieved_count": 0, "abstained": True, "confidence": 0.0}
+    if progress:
+        progress(f"Checking evidence from {len(retrieved)} passages")
     response = generate_rag_response(question, retrieved)
     response["retrieved_count"] = len(retrieved)
     response["abstained"] = not bool(response["citations"])
